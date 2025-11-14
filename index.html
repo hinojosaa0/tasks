@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager Pro</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .projects-container {
+            display: grid;
+            gap: 24px;
+        }
+
+        .project-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .project-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .project-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #e0e7ff;
+            color: #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #c7d2fe;
+        }
+
+        .btn-danger {
+            background: #fee;
+            color: #e53e3e;
+        }
+
+        .btn-danger:hover {
+            background: #fcc;
+        }
+
+        .btn-small {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e7ff;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .tasks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .task-item {
+            background: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            transition: all 0.2s;
+        }
+
+        .task-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            gap: 12px;
+        }
+
+        .task-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 16px;
+            flex: 1;
+        }
+
+        .task-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .task-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .task-label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .task-value {
+            font-size: 14px;
+            color: #333;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-not-started {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-in-progress {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-completed {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-blocked {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .priority-high {
+            color: #e53e3e;
+            font-weight: 600;
+        }
+
+        .priority-medium {
+            color: #d97706;
+            font-weight: 600;
+        }
+
+        .priority-low {
+            color: #059669;
+            font-weight: 600;
+        }
+
+        .task-notes {
+            margin-top: 8px;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .firebase-setup {
+            background: #fef3c7;
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .firebase-setup h3 {
+            color: #92400e;
+            margin-bottom: 12px;
+        }
+
+        .firebase-setup p {
+            color: #78350f;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .firebase-setup code {
+            background: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .project-card {
+                padding: 20px;
+            }
+
+            .task-details {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Firebase Configuration
+        // IMPORTANT: Replace these with your own Firebase project credentials
+        const firebaseConfig = {
+    apiKey: "AIzaSyCELsFiOt_PZWgVluE4euT84tayWNZBypI",
+    authDomain: "claude-task-manager-bc2f3.firebaseapp.com",
+    databaseURL: "https://claude-task-manager-bc2f3-default-rtdb.firebaseio.com/",
+    projectId: "claude-task-manager-bc2f3",
+    storageBucket: "claude-task-manager-bc2f3.appspot.com",
+    messagingSenderId: "483389290422",
+    appId: "1:483389290422:web:d48ab5bef1ce22390df317"
+};
+
+        // Initialize Firebase only if not already initialized
+        let app;
+        let database;
+        const isConfigured = firebaseConfig.apiKey !== "YOUR_API_KEY";
+
+        if (isConfigured) {
+            if (!firebase.apps.length) {
+                app = firebase.initializeApp(firebaseConfig);
+            } else {
+                app = firebase.app();
+            }
+            database = firebase.database();
+        }
+
+        function TaskManager() {
+            const [projects, setProjects] = useState([]);
+            const [showProjectModal, setShowProjectModal] = useState(false);
+            const [showTaskModal, setShowTaskModal] = useState(false);
+            const [currentProject, setCurrentProject] = useState(null);
+            const [editingTask, setEditingTask] = useState(null);
+            const [newProjectName, setNewProjectName] = useState('');
+            const [taskForm, setTaskForm] = useState({
+                name: '',
+                owner: '',
+                status: 'Not Started',
+                dueDate: '',
+                priority: 'Medium',
+                notes: ''
+            });
+
+            // Load projects from Firebase
+            useEffect(() => {
+                if (!isConfigured) return;
+
+                const projectsRef = database.ref('projects');
+                
+                projectsRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        const projectsList = Object.keys(data).map(key => ({
+                            id: key,
+                            ...data[key],
+                            tasks: data[key].tasks ? Object.keys(data[key].tasks).map(taskKey => ({
+                                id: taskKey,
+                                ...data[key].tasks[taskKey]
+                            })) : []
+                        }));
+                        setProjects(projectsList);
+                    }
+                });
+
+                return () => projectsRef.off();
+            }, []);
+
+            const addProject = () => {
+                if (!newProjectName.trim()) return;
+
+                if (isConfigured) {
+                    const newProjectRef = database.ref('projects').push();
+                    newProjectRef.set({
+                        name: newProjectName,
+                        createdAt: Date.now()
+                    });
+                } else {
+                    // Demo mode - local storage
+                    const newProject = {
+                        id: Date.now().toString(),
+                        name: newProjectName,
+                        tasks: []
+                    };
+                    setProjects([...projects, newProject]);
+                }
+
+                setNewProjectName('');
+                setShowProjectModal(false);
+            };
+
+            const deleteProject = (projectId) => {
+                if (!confirm('Delete this project and all its tasks?')) return;
+
+                if (isConfigured) {
+                    database.ref(`projects/${projectId}`).remove();
+                } else {
+                    setProjects(projects.filter(p => p.id !== projectId));
+                }
+            };
+
+            const openTaskModal = (project, task = null) => {
+                setCurrentProject(project);
+                setEditingTask(task);
+                if (task) {
+                    setTaskForm({
+                        name: task.name,
+                        owner: task.owner,
+                        status: task.status,
+                        dueDate: task.dueDate,
+                        priority: task.priority,
+                        notes: task.notes || ''
+                    });
+                } else {
+                    setTaskForm({
+                        name: '',
+                        owner: '',
+                        status: 'Not Started',
+                        dueDate: '',
+                        priority: 'Medium',
+                        notes: ''
+                    });
+                }
+                setShowTaskModal(true);
+            };
+
+            const saveTask = () => {
+                if (!taskForm.name.trim()) return;
+
+                if (isConfigured) {
+                    if (editingTask) {
+                        database.ref(`projects/${currentProject.id}/tasks/${editingTask.id}`).update(taskForm);
+                    } else {
+                        database.ref(`projects/${currentProject.id}/tasks`).push(taskForm);
+                    }
+                } else {
+                    const updatedProjects = projects.map(project => {
+                        if (project.id === currentProject.id) {
+                            if (editingTask) {
+                                return {
+                                    ...project,
+                                    tasks: project.tasks.map(t => 
+                                        t.id === editingTask.id ? { ...t, ...taskForm } : t
+                                    )
+                                };
+                            } else {
+                                return {
+                                    ...project,
+                                    tasks: [...project.tasks, { id: Date.now().toString(), ...taskForm }]
+                                };
+                            }
+                        }
+                        return project;
+                    });
+                    setProjects(updatedProjects);
+                }
+
+                setShowTaskModal(false);
+                setEditingTask(null);
+            };
+
+            const deleteTask = (projectId, taskId) => {
+                if (!confirm('Delete this task?')) return;
+
+                if (isConfigured) {
+                    database.ref(`projects/${projectId}/tasks/${taskId}`).remove();
+                } else {
+                    const updatedProjects = projects.map(project => {
+                        if (project.id === projectId) {
+                            return {
+                                ...project,
+                                tasks: project.tasks.filter(t => t.id !== taskId)
+                            };
+                        }
+                        return project;
+                    });
+                    setProjects(updatedProjects);
+                }
+            };
+
+            const calculateProgress = (tasks) => {
+                if (!tasks || tasks.length === 0) return 0;
+                const completed = tasks.filter(t => t.status === 'Completed').length;
+                return Math.round((completed / tasks.length) * 100);
+            };
+
+            const getStatusClass = (status) => {
+                const statusMap = {
+                    'Not Started': 'status-not-started',
+                    'In Progress': 'status-in-progress',
+                    'Completed': 'status-completed',
+                    'Blocked': 'status-blocked'
+                };
+                return statusMap[status] || 'status-not-started';
+            };
+
+            const getPriorityClass = (priority) => {
+                const priorityMap = {
+                    'High': 'priority-high',
+                    'Medium': 'priority-medium',
+                    'Low': 'priority-low'
+                };
+                return priorityMap[priority] || 'priority-medium';
+            };
+
+            return (
+                <div className="container">
+                    <div className="header">
+                        <h1>📋 Task Manager Pro</h1>
+                        <p>Manage your consulting & M&A projects • Real-time sync across all devices</p>
+                    </div>
+
+                    {!isConfigured && (
+                        <div className="firebase-setup">
+                            <h3>⚠️ Firebase Setup Required</h3>
+                            <p>
+                                <strong>To enable real-time sync:</strong><br/>
+                                1. Create a free Firebase project at <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a><br/>
+                                2. Enable Realtime Database<br/>
+                                3. Replace the <code>firebaseConfig</code> values in the code<br/>
+                                <br/>
+                                <em>Currently running in demo mode (data won't sync between devices)</em>
+                            </p>
+                        </div>
+                    )}
+
+                    <div style={{ marginBottom: '24px' }}>
+                        <button className="btn btn-primary" onClick={() => setShowProjectModal(true)}>
+                            ➕ New Project
+                        </button>
+                    </div>
+
+                    <div className="projects-container">
+                        {projects.length === 0 ? (
+                            <div className="project-card">
+                                <div className="empty-state">
+                                    <div className="empty-state-icon">📁</div>
+                                    <h3>No projects yet</h3>
+                                    <p>Create your first project to get started</p>
+                                </div>
+                            </div>
+                        ) : (
+                            projects.map(project => {
+                                const progress = calculateProgress(project.tasks);
+                                return (
+                                    <div key={project.id} className="project-card">
+                                        <div className="project-header">
+                                            <h2 className="project-title">{project.name}</h2>
+                                            <div className="project-controls">
+                                                <button 
+                                                    className="btn btn-primary btn-small"
+                                                    onClick={() => openTaskModal(project)}
+                                                >
+                                                    ➕ Add Task
+                                                </button>
+                                                <button 
+                                                    className="btn btn-danger btn-small"
+                                                    onClick={() => deleteProject(project.id)}
+                                                >
+                                                    🗑️
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="progress-text">
+                                            Progress: {progress}% ({project.tasks?.filter(t => t.status === 'Completed').length || 0} of {project.tasks?.length || 0} tasks completed)
+                                        </div>
+                                        <div className="progress-bar">
+                                            <div className="progress-fill" style={{ width: `${progress}%` }}></div>
+                                        </div>
+
+                                        <div className="tasks-list">
+                                            {!project.tasks || project.tasks.length === 0 ? (
+                                                <div className="empty-state">
+                                                    <p>No tasks yet. Click "Add Task" to create one.</p>
+                                                </div>
+                                            ) : (
+                                                project.tasks.map(task => (
+                                                    <div key={task.id} className="task-item">
+                                                        <div className="task-header">
+                                                            <div className="task-title">{task.name}</div>
+                                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                                <button 
+                                                                    className="btn btn-secondary btn-small"
+                                                                    onClick={() => openTaskModal(project, task)}
+                                                                >
+                                                                    ✏️
+                                                                </button>
+                                                                <button 
+                                                                    className="btn btn-danger btn-small"
+                                                                    onClick={() => deleteTask(project.id, task.id)}
+                                                                >
+                                                                    🗑️
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        <div className="task-details">
+                                                            <div className="task-field">
+                                                                <div className="task-label">Owner</div>
+                                                                <div className="task-value">{task.owner || 'Unassigned'}</div>
+                                                            </div>
+                                                            <div className="task-field">
+                                                                <div className="task-label">Status</div>
+                                                                <div className="task-value">
+                                                                    <span className={`status-badge ${getStatusClass(task.status)}`}>
+                                                                        {task.status}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="task-field">
+                                                                <div className="task-label">Due Date</div>
+                                                                <div className="task-value">{task.dueDate || 'Not set'}</div>
+                                                            </div>
+                                                            <div className="task-field">
+                                                                <div className="task-label">Priority</div>
+                                                                <div className={`task-value ${getPriorityClass(task.priority)}`}>
+                                                                    {task.priority}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        {task.notes && (
+                                                            <div className="task-notes">
+                                                                📝 {task.notes}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ))
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })
+                        )}
+                    </div>
+
+                    {/* New Project Modal */}
+                    {showProjectModal && (
+                        <div className="modal" onClick={() => setShowProjectModal(false)}>
+                            <div className="modal-content" onClick={e => e.stopPropagation()}>
+                                <div className="modal-header">Create New Project</div>
+                                <div className="form-group">
+                                    <label className="form-label">Project Name</label>
+                                    <input
+                                        type="text"
+                                        className="form-input"
+                                        value={newProjectName}
+                                        onChange={e => setNewProjectName(e.target.value)}
+                                        placeholder="e.g., Q1 M&A Pipeline"
+                                        onKeyPress={e => e.key === 'Enter' && addProject()}
+                                    />
+                                </div>
+                                <div className="modal-actions">
+                                    <button className="btn btn-secondary" onClick={() => setShowProjectModal(false)}>
+                                        Cancel
+                                    </button>
+                                    <button className="btn btn-primary" onClick={addProject}>
+                                        Create Project
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Task Modal */}
+                    {showTaskModal && (
+                        <div className="modal" onClick={() => setShowTaskModal(false)}>
+                            <div className="modal-content" onClick={e => e.stopPropagation()}>
+                                <div className="modal-header">
+                                    {editingTask ? 'Edit Task' : 'Create New Task'}
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Task Name</label>
+                                    <input
+                                        type="text"
+                                        className="form-input"
+                                        value={taskForm.name}
+                                        onChange={e => setTaskForm({...taskForm, name: e.target.value})}
+                                        placeholder="Enter task name"
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Owner</label>
+                                    <input
+                                        type="text"
+                                        className="form-input"
+                                        value={taskForm.owner}
+                                        onChange={e => setTaskForm({...taskForm, owner: e.target.value})}
+                                        placeholder="Enter owner name"
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Status</label>
+                                    <select
+                                        className="form-select"
+                                        value={taskForm.status}
+                                        onChange={e => setTaskForm({...taskForm, status: e.target.value})}
+                                    >
+                                        <option>Not Started</option>
+                                        <option>In Progress</option>
+                                        <option>Completed</option>
+                                        <option>Blocked</option>
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Due Date</label>
+                                    <input
+                                        type="date"
+                                        className="form-input"
+                                        value={taskForm.dueDate}
+                                        onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})}
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Priority</label>
+                                    <select
+                                        className="form-select"
+                                        value={taskForm.priority}
+                                        onChange={e => setTaskForm({...taskForm, priority: e.target.value})}
+                                    >
+                                        <option>Low</option>
+                                        <option>Medium</option>
+                                        <option>High</option>
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Notes</label>
+                                    <textarea
+                                        className="form-textarea"
+                                        value={taskForm.notes}
+                                        onChange={e => setTaskForm({...taskForm, notes: e.target.value})}
+                                        placeholder="Add any additional notes or details"
+                                    />
+                                </div>
+                                <div className="modal-actions">
+                                    <button className="btn btn-secondary" onClick={() => setShowTaskModal(false)}>
+                                        Cancel
+                                    </button>
+                                    <button className="btn btn-primary" onClick={saveTask}>
+                                        {editingTask ? 'Update Task' : 'Create Task'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<TaskManager />, document.getElementById('root'));
+    </script>
+</body>
+</html>
